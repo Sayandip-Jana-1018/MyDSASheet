@@ -10,6 +10,8 @@ export interface QualityLevel {
     dpr: number;
     /** The liquid's resolution, as a share of the page's CSS pixels. */
     liquid: number;
+    /** A second, slower layer of strands behind the first. */
+    deep: boolean;
     /** Colour fringing at the rim, which takes three reads of the liquid instead of one. */
     disperse: boolean;
     /** How long one frame may take at this level. */
@@ -19,11 +21,11 @@ export interface QualityLevel {
 }
 
 export const QUALITY: readonly QualityLevel[] = [
-    { name: 'full', dpr: 2, liquid: 0.5, disperse: true, frameMs: 16.7, liquidEvery: 1 },
-    { name: 'high', dpr: 1.75, liquid: 0.5, disperse: true, frameMs: 16.7, liquidEvery: 1 },
-    { name: 'balanced', dpr: 1.5, liquid: 0.33, disperse: false, frameMs: 16.7, liquidEvery: 1 },
-    { name: 'light', dpr: 1.25, liquid: 0.33, disperse: false, frameMs: 16.7, liquidEvery: 2 },
-    { name: 'low', dpr: 1, liquid: 0.25, disperse: false, frameMs: 33.4, liquidEvery: 1 },
+    { name: 'full', dpr: 2, liquid: 0.5, deep: true, disperse: true, frameMs: 16.7, liquidEvery: 1 },
+    { name: 'high', dpr: 1.75, liquid: 0.5, deep: true, disperse: true, frameMs: 16.7, liquidEvery: 1 },
+    { name: 'balanced', dpr: 1.5, liquid: 0.33, deep: false, disperse: false, frameMs: 16.7, liquidEvery: 1 },
+    { name: 'light', dpr: 1.25, liquid: 0.33, deep: false, disperse: false, frameMs: 16.7, liquidEvery: 2 },
+    { name: 'low', dpr: 1, liquid: 0.25, deep: false, disperse: false, frameMs: 33.4, liquidEvery: 1 },
 ];
 
 export const LOWEST_LEVEL = QUALITY.length - 1;

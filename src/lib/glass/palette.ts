@@ -32,7 +32,8 @@ export const inkOn = ([l, c, h]: Lch): Lch => (l < 0.6 ? [1, 0, 0] : [0.18, c * 
 
 /** Everything the liquid's shaders paint with: several depths of the one hue. */
 export interface GlassPalette {
-  a0: Rgb; a1: Rgb; c1: Rgb; c2: Rgb; glow: Rgb; tint: Rgb; tintK: number; tinted: Rgb;
+  /** The sea, top and bottom; then haze, a strand's edge, its body and its hot core. */
+  a0: Rgb; a1: Rgb; c2: Rgb; c1: Rgb; vein: Rgb; glow: Rgb; tint: Rgb; tintK: number; tinted: Rgb;
   acc: Rgb; acc2: Rgb; rim: Rgb; shadow: number; light: number;
 }
 
@@ -66,17 +67,19 @@ export function glassPalette(id: string | null | undefined, mode: GlassMode): Gl
   const acc = oklchToSrgb(l, chroma, h);
   if (mode === 'light') {
     return {
-      a0: oklchToSrgb(0.95, 0.03 * c, h), a1: oklchToSrgb(0.85, 0.085 * c, h),
-      c1: oklchToSrgb(0.86, 0.1 * c, h), c2: oklchToSrgb(0.77, 0.14 * c, h),
-      glow: [1, 1, 1], tint: [1, 1, 1], tintK: 1.1, tinted: oklchToSrgb(0.86, 0.09 * c, h),
+      a0: oklchToSrgb(0.97, 0.016 * c, h), a1: oklchToSrgb(0.925, 0.045 * c, h),
+      c2: oklchToSrgb(0.875, 0.085 * c, h), c1: oklchToSrgb(0.81, 0.125 * c, h),
+      vein: oklchToSrgb(0.75, 0.16 * c, h), glow: [1, 1, 1],
+      tint: [1, 1, 1], tintK: 1.1, tinted: oklchToSrgb(0.86, 0.09 * c, h),
       acc, acc2: acc, rim: [1, 1, 1], shadow: 0.2, light: 1,
     };
   }
   return {
-    a0: oklchToSrgb(0.15, 0.05 * c, h), a1: oklchToSrgb(0.29, 0.11 * c, h),
-    // Deep enough for white words to pass 4.5 to 1 wherever a drop drifts behind them.
-    c1: oklchToSrgb(0.43, 0.17 * c, h), c2: oklchToSrgb(0.32, 0.14 * c, h),
-    glow: oklchToSrgb(0.56, 0.1 * c, h), tint: oklchToSrgb(0.2, 0.055 * c, h), tintK: 1,
+    a0: oklchToSrgb(0.11, 0.026 * c, h), a1: oklchToSrgb(0.165, 0.06 * c, h),
+    // c1 is as bright as the wall gets behind words: white on it passes 4.5 to 1.
+    c2: oklchToSrgb(0.27, 0.12 * c, h), c1: oklchToSrgb(0.43, 0.17 * c, h),
+    vein: oklchToSrgb(0.66, 0.2 * c, h), glow: oklchToSrgb(0.97, 0.03 * c, h),
+    tint: oklchToSrgb(0.17, 0.05 * c, h), tintK: 1,
     tinted: oklchToSrgb(0.38, 0.14 * c, h), acc, acc2: acc, rim: [1, 1, 1], shadow: 0.42, light: 0,
   };
 }

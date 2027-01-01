@@ -122,7 +122,7 @@
     --ink-on-wall-shadow: 0 1px 14px rgba(255, 255, 255, 0.55);
 
     /* The wall before the shader's first frame, and whenever there is no shader */
-    --wall-1: oklch(0.78 calc(0.14 * var(--c)) var(--h));
-    --wall-2: oklch(0.84 calc(0.1 * var(--c)) var(--h));
-    --wall-3: oklch(0.7 calc(0.17 * var(--c)) var(--h));
+    --wall-1: oklch(0.875 calc(0.085 * var(--c)) var(--h));
+    --wall-2: oklch(0.9 calc(0.06 * var(--c)) var(--h));
+    --wall-3: oklch(0.85 calc(0.1 * var(--c)) var(--h));
 }

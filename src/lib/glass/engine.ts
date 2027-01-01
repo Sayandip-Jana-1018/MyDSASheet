@@ -1,9 +1,7 @@
-import { finishMetal } from '@/lib/finishes';
-import { coinCode, coinKind, coinPose, coinReach, type CoinKind } from '@/lib/glass/coins';
 import { frameIsDue, Governor, isSoftwareRenderer, LOWEST_LEVEL, nextFrameDue, QUALITY } from '@/lib/glass/governor';
-import { floatBlobs, lightBase } from '@/lib/glass/liquid';
+import { foldBoxes, lightBase, type Box } from '@/lib/glass/liquid';
 import { glassPalette, type GlassMode, type GlassPalette } from '@/lib/glass/palette';
-import { COIN_FS, DOWN_FS, DROPS_FS, FULL_VS, GLASS_FS, LIQUID_FS, QUAD_VS } from '@/lib/glass/shaders';
+import { DOWN_FS, FULL_VS, GLASS_FS, LIQUID_FS, MAX_QUIET, QUAD_VS } from '@/lib/glass/shaders';
 import { surfaceLook, type SurfaceLook } from '@/lib/glass/styles';
 
 /**
@@ -63,16 +61,6 @@ export interface GlassEngine {
     destroy(): void;
 }
 
-interface Coin {
-    el: Element;
-    kind: CoinKind;
-    x: number;
-    y: number;
-    r: number;
-    fade: number;
-    shown: boolean;
-}
-
 interface Surface {
     el: Element;
     parent: Surface | null;
@@ -102,11 +90,14 @@ interface Program {
 
 const GLASS_SELECTOR = '[data-glass]:not([data-glass-mode="css"])';
 const MAX_SURFACES = 40;
-const MAX_DROPS = 10;
-const MAX_COINS = 12;
-const COIN_DETAIL_FROM_LEVEL = 2;
-/** The wall has no glass to pay for, so it can afford a sharper picture of the liquid than the glass reads. */
-const WALL_SHARPNESS = 1.5;
+/** Strands are thin, so the wall is drawn sharper than the picture the glass reads. */
+const WALL_SHARPNESS = 2;
+/** Text lying straight on the wall is looked up in the page at most this many times. */
+const MAX_BARE_TEXT = 60;
+const INTRO_MS = 2400;
+const BRIGHT = 1.35;
+/** Away from the landing page people are here to read, so the strands burn lower. */
+const BRIGHT_READING = 0.95;
 const SHADOW_MARGIN = 44;
 const OVERSCAN_SHARE = 0.2;
 const OVERSCAN_MIN = 120;
@@ -126,11 +117,9 @@ const FRAME_RING = 180;
 const LEVEL_KEY = 'sj-glass-level';
 
 const uniformNames = {
-    liquid: ['uView', 'uL', 'uOver', 'uT', 'uGloss', 'uTouchA', 'uA0', 'uA1', 'uC1', 'uC2', 'uA0p', 'uA1p', 'uC1p', 'uC2p', 'uGlow', 'uRip', 'uTouch', 'uBl'],
+    liquid: ['uView', 'uDrift', 'uOver', 'uT', 'uEps', 'uBright', 'uCalm', 'uDeep', 'uTouchA', 'uHeat', 'uA0', 'uA1', 'uC1', 'uC2', 'uAcc', 'uA0p', 'uA1p', 'uC1p', 'uC2p', 'uAccp', 'uGlow', 'uRip', 'uTouch', 'uPtr', 'uQuiet'],
     down: ['uTex', 'uTexel'],
     glass: ['uQuad', 'uCanvas', 'uSharp', 'uSoft', 'uL', 'uT', 'uShadow', 'uLight', 'uTintK', 'uDisperseOn', 'uUnder', 'uTint', 'uAcc', 'uRimC', 'uR', 'uS', 'uG'],
-    drops: ['uQuad', 'uCanvas', 'uSharp', 'uL', 'uLight', 'uRimC', 'uD', 'uDN'],
-    coins: ['uQuad', 'uCanvas', 'uSharp', 'uL', 'uLight', 'uFade', 'uKind', 'uCut', 'uCutAt', 'uT', 'uDetail', 'uRimC', 'uC1', 'uC2', 'uGlow', 'uMLo', 'uMHi', 'uMK', 'uC', 'uTilt'],
 };
 
 function readLevel(): number | null {
@@ -199,22 +188,24 @@ class Engine implements GlassEngine {
     private themeMode: GlassMode = 'dark';
     private paletteId: string | null = null;
     private styleId: string | null = null;
-    /** The metal your coins are struck in (src/lib/finishes.ts). */
-    private metal = finishMetal(null);
     private light: [number, number] = [-0.52, -0.85];
     private lean: [number, number] = [0, 0];
     private lastPointer: [number, number] | null = null;
     private rip: { x: number; y: number; t0: number; reach: number } | null = null;
     private touch: { x: number; y: number; t0: number } | null = null;
-    private blobs = new Float32Array(21);
-    private dropData = new Float32Array(MAX_DROPS * 3);
-    private dropCount = 0;
-    private dropBox: [number, number, number, number] = [0, 0, 0, 0];
-    private coins: Coin[] = [];
+    /** Warmth under the pointer: where it is, where its tail is, and how present it is. */
+    private pointer: [number, number] | null = null;
+    private head: [number, number] = [0, 0];
+    private tail: [number, number] = [0, 0];
+    private heat = 0;
+    private drift: [number, number] = [0, 0];
+    private bright = BRIGHT;
+    private introAt = 0;
+    private bareText: Range[] = [];
+    private quiet = new Float32Array(MAX_QUIET * 4);
 
     private surfaces: Surface[] = [];
     private byEl = new Map<Element, Surface>();
-    private dropEls: Element[] = [];
     private surfacesDirty = true;
     /** Surfaces already checked for whether they can ride on the canvas. */
     private riders = new WeakSet<Element>();
@@ -261,13 +252,14 @@ class Engine implements GlassEngine {
             canvas.addEventListener('webglcontextrestored', this.onRestored);
         }
         this.pageObserver = new MutationObserver(this.onPageChange);
-        this.pageObserver.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-glass', 'data-glass-mode', 'data-drop', 'data-petals'] });
+        this.pageObserver.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-glass', 'data-glass-mode'] });
         this.themeObserver = new MutationObserver(this.onThemeChange);
-        this.themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-palette', 'data-glass-style', 'data-motion', 'data-finish'] });
+        this.themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-palette', 'data-glass-style', 'data-motion'] });
         this.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
         this.reducedMotion.addEventListener('change', this.onMotionPreference);
         window.addEventListener('pointerdown', this.onPointerDown, { passive: true });
         window.addEventListener('pointermove', this.onPointerMove, { passive: true });
+        document.documentElement.addEventListener('pointerleave', this.onPointerLeave);
         window.addEventListener('resize', this.onResize, { passive: true });
         window.addEventListener('scroll', this.onScroll, { passive: true });
         document.addEventListener('visibilitychange', this.onVisibility);
@@ -304,11 +296,9 @@ class Engine implements GlassEngine {
         const liquid = this.link(gl, FULL_VS, LIQUID_FS, uniformNames.liquid);
         const down = this.link(gl, FULL_VS, DOWN_FS, uniformNames.down);
         const glass = this.link(gl, QUAD_VS, GLASS_FS, uniformNames.glass);
-        const drops = this.link(gl, QUAD_VS, DROPS_FS, uniformNames.drops);
-        const coins = this.link(gl, QUAD_VS, COIN_FS, uniformNames.coins);
         const wall = this.link(wallGl, FULL_VS, LIQUID_FS, uniformNames.liquid);
-        if (!liquid || !down || !glass || !drops || !coins || !wall) return false;
-        this.programs = { liquid, down, glass, drops, coins };
+        if (!liquid || !down || !glass || !wall) return false;
+        this.programs = { liquid, down, glass };
         this.wallProgram = wall;
 
         // One buffer: a triangle over the whole target, then a unit rectangle.
@@ -425,6 +415,16 @@ class Engine implements GlassEngine {
         const w = window.innerWidth || 1;
         const h = window.innerHeight || 1;
         this.lean = [((event.clientX - w / 2) / w) * 1.5, ((event.clientY - h / 2) / h) * 1.1];
+        if (!this.pointer) {
+            this.head = [event.clientX, event.clientY];
+            this.tail = [event.clientX, event.clientY];
+        }
+        this.pointer = [event.clientX, event.clientY];
+    };
+
+    private onPointerLeave = () => {
+        this.pointer = null;
+        this.lean = [0, 0];
     };
 
     private onPointerDown = (event: PointerEvent) => {
@@ -456,7 +456,6 @@ class Engine implements GlassEngine {
         this.themeMode = html.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
         this.paletteId = html.getAttribute('data-palette');
         this.styleId = html.getAttribute('data-glass-style');
-        this.metal = finishMetal(html.getAttribute('data-finish'));
     }
 
     private canAnimate(): boolean {
@@ -676,12 +675,47 @@ class Engine implements GlassEngine {
         }
         this.byEl = next;
         this.surfaces = list;
-        this.dropEls = Array.from(document.querySelectorAll('[data-drop]')).filter((el) => !el.closest('[data-glass-mode="css"]')).slice(0, MAX_DROPS);
-        this.coins = Array.from(document.querySelectorAll('[data-coin]'))
-            .filter((el) => !el.closest('[data-glass-mode="css"]'))
-            .slice(0, MAX_COINS)
-            .map((el) => ({ el, kind: coinKind(el.getAttribute('data-coin')), x: 0, y: 0, r: 0, fade: 1, shown: false }));
+        this.bareText = this.findBareText();
         this.needsDraw = true;
+    }
+
+    /** Words and drawings lying straight on the wall, with no glass under them, and the bars fixed over it. */
+    private findBareText(): Range[] {
+        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, (node) => {
+            if (node instanceof Element) {
+                if (node.matches('[data-glass-wall], [data-glass-layer], script, style, .sr')) return NodeFilter.FILTER_REJECT;
+                if (node.matches('[data-glass]')) return node.matches('[data-glass-mode="css"]') ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+                return node instanceof SVGSVGElement ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP;
+            }
+            return node.nodeValue?.trim() && !node.parentElement?.closest('[data-glass], svg') ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP;
+        });
+        const found: Range[] = [];
+        const seen = new Set<Node>();
+        while (found.length < MAX_BARE_TEXT && walker.nextNode()) {
+            const node = walker.currentNode;
+            const owner = node instanceof Element ? node : node.parentElement!;
+            if (seen.has(owner)) continue;
+            seen.add(owner);
+            const range = document.createRange();
+            if (node instanceof Element) range.selectNode(node);
+            else range.selectNodeContents(owner);
+            found.push(range);
+        }
+        return found;
+    }
+
+    /** Where that text is now. Strands soften there, so words stay readable whatever drifts behind them. */
+    private measureText() {
+        const boxes: Box[] = [];
+        for (const range of this.bareText) {
+            const box = range.getBoundingClientRect();
+            if (box.width < 2 || box.height < 2 || box.bottom < 0 || box.top > this.viewH) continue;
+            boxes.push([box.left, box.top, box.right, box.bottom]);
+        }
+        this.quiet.fill(0);
+        foldBoxes(boxes, MAX_QUIET).forEach(([left, top, right, bottom], i) => {
+            this.quiet.set([(left + right) / 2, (top + bottom) / 2, (right - left) / 2, (bottom - top) / 2], i * 4);
+        });
     }
 
     private lookOf(el: Element): SurfaceLook {
@@ -719,6 +753,7 @@ class Engine implements GlassEngine {
     /** Where everything is, this frame. Reading rectangles is cheap (0.2 ms measured); styles are read only when they may have changed. */
     private measure(now: number) {
         if (this.surfacesDirty) this.rescan();
+        this.measureText();
         if (!this.drawsSurfaces()) return;
         const readStyles = now < this.styleHotUntil || this.frameCount % STYLE_EVERY_FRAMES === 0;
         let signature = 0;
@@ -741,42 +776,6 @@ class Engine implements GlassEngine {
             this.lastSignature = signature;
             this.needsDraw = true;
         }
-        this.measureHero();
-    }
-
-    private measureHero() {
-        let count = 0;
-        let left = Infinity;
-        let top = Infinity;
-        let right = -Infinity;
-        let bottom = -Infinity;
-        for (const el of this.dropEls) {
-            const box = el.getBoundingClientRect();
-            if (box.width < 1) continue;
-            const r = (box.width / 2) * fadeOf(el, getComputedStyle(el));
-            const x = box.left + box.width / 2;
-            const y = box.top + box.height / 2 + this.over;
-            this.dropData[count * 3] = x;
-            this.dropData[count * 3 + 1] = y;
-            this.dropData[count * 3 + 2] = r;
-            // The field reaches past each drop, so the box leaves room for its soft shadow.
-            left = Math.min(left, x - r * 1.6);
-            top = Math.min(top, y - r * 1.6);
-            right = Math.max(right, x + r * 1.6);
-            bottom = Math.max(bottom, y + r * 1.6);
-            count++;
-        }
-        this.dropCount = count;
-        this.dropBox = [left, top, right - left, bottom - top];
-        for (const coin of this.coins) {
-            const box = coin.el.getBoundingClientRect();
-            coin.shown = box.width >= 1 && box.bottom > -this.over && box.top < this.viewH + this.over;
-            if (!coin.shown) continue;
-            coin.x = box.left + box.width / 2;
-            coin.y = box.top + box.height / 2 + this.over;
-            coin.r = box.width / 2;
-            coin.fade = fadeOf(coin.el, getComputedStyle(coin.el));
-        }
     }
 
     /* ── Drawing ───────────────────────────────────────────────── */
@@ -786,7 +785,6 @@ class Engine implements GlassEngine {
         const t = (now - this.t0) / 1000;
         const w = this.cssW;
         const h = this.viewH;
-        floatBlobs(t, w, h, this.blobs);
 
         // The light drifts on its own and leans toward the pointer.
         const [baseX, baseY] = lightBase(t);
@@ -825,27 +823,52 @@ class Engine implements GlassEngine {
             }
         }
 
+        // The pointer warms the strands it passes, and the whole sea leans a little after it.
+        const moving = this.canAnimate();
+        this.heat += ((moving && this.pointer ? 1 : 0) - this.heat) * 0.06;
+        if (this.pointer) {
+            for (const axis of [0, 1]) {
+                this.head[axis] += (this.pointer[axis] - this.head[axis]) * 0.35;
+                this.tail[axis] += (this.pointer[axis] - this.tail[axis]) * 0.07;
+            }
+        }
+        this.drift[0] += (this.lean[0] * 0.2 - this.drift[0]) * 0.05;
+        this.drift[1] += (-this.lean[1] * 0.27 - this.drift[1]) * 0.05;
+        const goal = document.documentElement.getAttribute('data-wall') === 'bright' ? BRIGHT : BRIGHT_READING;
+        this.bright = moving ? this.bright + (goal - this.bright) * 0.03 : goal;
+        if (!this.introAt) this.introAt = now;
+        // On arrival the strands flare up out of the dark, then settle.
+        const arrived = moving ? Math.min(1, (now - this.introAt) / INTRO_MS) : 1;
+        const bright = this.bright * (1 - (1 - arrived) ** 3) * (1 + 0.55 * Math.sin(Math.PI * arrived));
+
         const pal = this.pal;
         const prev = this.prevPal;
-        const paint = (gl: WebGLRenderingContext, program: Program, over: number) => {
+        const paint = (gl: WebGLRenderingContext, program: Program, over: number, calm: number, scale: number) => {
             const u = program.u;
             gl.useProgram(program.prog);
             gl.uniform2f(u.uView, w, h);
-            gl.uniform2f(u.uL, this.light[0], this.light[1]);
+            gl.uniform2f(u.uDrift, this.drift[0], this.drift[1]);
             gl.uniform1f(u.uOver, over);
             gl.uniform1f(u.uT, t);
-            // The masses grow with the screen and so would their highlight: a glint on a phone is a white band on a laptop.
-            gl.uniform1f(u.uGloss, Math.max(0.35, Math.min(0.7, 300 / Math.min(w, h))));
+            // A strand is never thinner than a pixel of the picture it is drawn in, or it would flicker.
+            gl.uniform1f(u.uEps, (7 / (h * scale)) ** 2);
+            gl.uniform1f(u.uBright, bright);
+            gl.uniform1f(u.uCalm, calm);
+            gl.uniform1f(u.uDeep, QUALITY[this.level].deep ? 1 : 0);
+            gl.uniform1f(u.uHeat, this.heat);
+            gl.uniform4f(u.uPtr, this.head[0], this.head[1], this.tail[0], this.tail[1]);
+            gl.uniform4fv(u.uQuiet, this.quiet);
             gl.uniform3fv(u.uA0, pal.a0);
             gl.uniform3fv(u.uA1, pal.a1);
             gl.uniform3fv(u.uC1, pal.c1);
             gl.uniform3fv(u.uC2, pal.c2);
+            gl.uniform3fv(u.uAcc, pal.vein);
             gl.uniform3fv(u.uA0p, prev.a0);
             gl.uniform3fv(u.uA1p, prev.a1);
             gl.uniform3fv(u.uC1p, prev.c1);
             gl.uniform3fv(u.uC2p, prev.c2);
+            gl.uniform3fv(u.uAccp, prev.vein);
             gl.uniform3fv(u.uGlow, pal.glow);
-            gl.uniform3fv(u.uBl, this.blobs);
             gl.uniform3f(u.uRip, ripX, ripY, ripZ);
             gl.uniform3f(u.uTouch, touchX, touchY, touchZ);
             gl.uniform1f(u.uTouchA, touchA);
@@ -855,7 +878,8 @@ class Engine implements GlassEngine {
         // The wall, on its own canvas: it never moves, so scrolling can't disturb it.
         const wallGl = this.wallGl!;
         wallGl.viewport(0, 0, this.wallCanvas.width, this.wallCanvas.height);
-        paint(wallGl, this.wallProgram!, 0);
+        // A still wall can't follow the words as the page scrolls, so it stays soft everywhere.
+        paint(wallGl, this.wallProgram!, 0, moving ? 0 : 1, this.wallCanvas.height / h);
         if (!this.drawsSurfaces()) return;
 
         // The same picture again for the glass to bend, reaching as far as its taller canvas does.
@@ -864,7 +888,7 @@ class Engine implements GlassEngine {
         gl.disable(gl.BLEND);
         gl.bindFramebuffer(gl.FRAMEBUFFER, sharp.fbo);
         gl.viewport(0, 0, sharp.w, sharp.h);
-        paint(gl, liquid, this.over);
+        paint(gl, liquid, this.over, 1, sharp.w / w);
 
         // Halved twice: the blur frosted glass reads.
         gl.useProgram(down.prog);
@@ -881,47 +905,9 @@ class Engine implements GlassEngine {
         }
     }
 
-    /** Each piece is its own small box, so the page pays only for the money on screen. */
-    private drawCoins(now: number) {
-        if (!this.coins.some((coin) => coin.shown)) return;
-        const gl = this.gl!;
-        const { prog, u } = this.programs!.coins;
-        const pal = this.pal;
-        gl.useProgram(prog);
-        gl.activeTexture(gl.TEXTURE0);
-        gl.bindTexture(gl.TEXTURE_2D, this.sharp!.tex);
-        gl.uniform1i(u.uSharp, 0);
-        gl.uniform2f(u.uCanvas, this.cssW, this.cssH);
-        gl.uniform2f(u.uL, this.light[0], this.light[1]);
-        gl.uniform1f(u.uLight, pal.light);
-        gl.uniform3fv(u.uRimC, pal.rim);
-        gl.uniform3fv(u.uC1, pal.c1);
-        gl.uniform3fv(u.uC2, pal.c2);
-        gl.uniform3fv(u.uGlow, pal.glow);
-        gl.uniform3fv(u.uMLo, this.metal.low);
-        gl.uniform3fv(u.uMHi, this.metal.high);
-        gl.uniform1f(u.uMK, this.metal.amount);
-        gl.uniform1f(u.uT, now);
-        // The finest engraving is the first thing to go on a phone that is struggling.
-        gl.uniform1f(u.uDetail, this.governor.level <= COIN_DETAIL_FROM_LEVEL ? 1 : 0);
-        this.coins.forEach((coin, seed) => {
-            if (!coin.shown || coin.fade < 0.001) return;
-            const pose = coinPose(coin.kind, seed, now);
-            const reach = coin.r * (coinReach(coin.kind) + 0.24) + 14;
-            gl.uniform4f(u.uQuad, coin.x - reach, coin.y - reach, reach * 2, reach * 2);
-            gl.uniform4f(u.uC, coin.x, coin.y, coin.r, pose.spin);
-            gl.uniform4f(u.uTilt, pose.axisX, pose.axisY, pose.lean, pose.facing);
-            gl.uniform1f(u.uKind, coinCode(coin.kind));
-            gl.uniform1f(u.uFade, coin.fade);
-            gl.uniform1f(u.uCut, pose.cut);
-            gl.uniform1f(u.uCutAt, pose.cutAt);
-            gl.drawArrays(gl.TRIANGLE_STRIP, 3, 4);
-        });
-    }
-
     private drawScreen(withSurfaces: boolean) {
         const gl = this.gl!;
-        const { glass, drops } = this.programs!;
+        const { glass } = this.programs!;
         const sharp = this.sharp!;
         const soft = this.soft!;
         gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -932,20 +918,6 @@ class Engine implements GlassEngine {
         gl.enable(gl.BLEND);
         const pal = this.pal;
         const now = (performance.now() - this.t0) / 1000;
-        this.drawCoins(now);
-        if (this.dropCount > 0) {
-            const u = drops.u;
-            gl.useProgram(drops.prog);
-            gl.uniform2f(u.uCanvas, this.cssW, this.cssH);
-            gl.uniform1i(u.uSharp, 0);
-            gl.uniform2f(u.uL, this.light[0], this.light[1]);
-            gl.uniform1f(u.uLight, pal.light);
-            gl.uniform3fv(u.uRimC, pal.rim);
-            gl.uniform3fv(u.uD, this.dropData);
-            gl.uniform1i(u.uDN, this.dropCount);
-            gl.uniform4f(u.uQuad, this.dropBox[0], this.dropBox[1], this.dropBox[2], this.dropBox[3]);
-            gl.drawArrays(gl.TRIANGLE_STRIP, 3, 4);
-        }
 
         const u = glass.u;
         gl.useProgram(glass.prog);
@@ -1063,6 +1035,7 @@ class Engine implements GlassEngine {
         }
         window.removeEventListener('pointerdown', this.onPointerDown);
         window.removeEventListener('pointermove', this.onPointerMove);
+        document.documentElement.removeEventListener('pointerleave', this.onPointerLeave);
         window.removeEventListener('resize', this.onResize);
         window.removeEventListener('scroll', this.onScroll);
         document.removeEventListener('visibilitychange', this.onVisibility);

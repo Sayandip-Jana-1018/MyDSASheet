@@ -11,9 +11,15 @@ import { useLook } from '@/lib/theme';
  * arrives glass.css draws everything. Static (styles/static.css) draws solid cards and needs none.
  */
 export function GlassRoot() {
-  const onPaper = usePathname().startsWith('/print');
+  const path = usePathname();
+  const onPaper = path.startsWith('/print');
   const { engine: look, ready } = useLook();
   const solid = look === 'static';
+
+  // The landing page gets the full show; everywhere else the strands burn lower, for reading.
+  useEffect(() => {
+    document.documentElement.setAttribute('data-wall', path === '/' ? 'bright' : 'reading');
+  }, [path]);
 
   useEffect(() => {
     if (onPaper || !ready || solid) return;
