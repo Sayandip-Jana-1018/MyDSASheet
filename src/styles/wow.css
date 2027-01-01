@@ -1,0 +1,133 @@
+/* The moving parts: how pages arrive, and the moments worth showing a friend. One hue throughout.
+   Everything here is decoration on a page that already works; calm and reduced motion switch it off. */
+:root { --spring: linear(0, .009, .035 2.1%, .141, .281 6.7%, .723 12.9%, .938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, .991, .977 51%, .974 53.8%, .975 57.1%, .997 69.8%, 1.003 76.9%, 1.004 83.8%, 1); }
+
+/* ── Pages ── */
+.page > * { animation: arrive .8s var(--ease-out) both; }
+.page > :nth-child(2) { animation-delay: .07s; } .page > :nth-child(3) { animation-delay: .14s; } .page > :nth-child(n + 4) { animation-delay: .2s; }
+@keyframes arrive { from { opacity: 0; transform: translateY(34px) scale(.985); } }
+::view-transition-old(root) { display: none; }
+::view-transition-new(root) { animation: none; }
+::view-transition-group(.page-out), ::view-transition-group(.page-in) { z-index: 0; }
+::view-transition-old(.page-out) { animation: page-out .2s var(--ease-in, ease-in) both; }
+::view-transition-new(.page-in) { animation: none; }
+@keyframes page-out { to { opacity: 0; transform: scale(.975) translateY(-10px); } }
+::view-transition-group(.morph) { animation-duration: .5s; animation-timing-function: var(--ease-out); z-index: 1; }
+@media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }
+
+/* Cards in a grid rise as they come into view */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    html:not([data-motion='calm']) .grid > .card { animation: rise-in linear both; animation-timeline: view(); animation-range: entry 0% entry 70%; }
+    @keyframes rise-in { from { transform: translateY(54px) scale(.94); } }
+  }
+}
+
+/* ── Headline ── */
+.hero { font-size: clamp(2.75rem, 1.35rem + 5.6vw, 6rem); letter-spacing: -.05em; line-height: 1.02; }
+.hero .line { display: block; }
+.word { display: inline-block; white-space: nowrap; } .word + .word { margin-left: .24em; }
+.ch { display: inline-block; animation: land .9s var(--spring) both; animation-delay: calc(var(--i) * 32ms + .1s); transform-origin: 50% 100%; }
+@keyframes land { from { opacity: 0; transform: translateY(.7em) rotate(7deg) scale(.7); filter: blur(7px); } }
+.flaps { position: relative; color: var(--accent-strong); perspective: 700px; }
+.flap { display: inline-block; white-space: nowrap; }
+.flap.out { position: absolute; left: 50%; translate: -50% 0; }
+.flap.in .ch { animation: flap-in .62s var(--spring) both; animation-delay: calc(var(--i) * 34ms + .1s); }
+.flap.out .ch { animation: flap-out .3s ease-in both; animation-delay: calc(var(--i) * 22ms); }
+@keyframes flap-in { from { opacity: 0; transform: translateY(-.55em) rotateX(88deg); } }
+@keyframes flap-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(.5em) rotateX(-88deg); } }
+
+/* ── Numbers that roll ── */
+.odo { display: inline-flex; line-height: 1.15; }
+.digit { display: inline-block; height: 1.15em; overflow: hidden; }
+.digit > span { display: flex; flex-direction: column; transition: transform 1.1s var(--spring); }
+.digit > span > span { height: 1.15em; }
+
+/* ── Light that follows the pointer ── */
+.btn { position: relative; isolation: isolate; }
+.btn::after { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: radial-gradient(110px circle at var(--mx, 50%) var(--my, 0%), rgb(255 255 255 / .38), transparent 72%); opacity: 0; transition: opacity .3s; pointer-events: none; }
+.btn.quiet::after, .btn.bare::after { background: radial-gradient(110px circle at var(--mx, 50%) var(--my, 0%), var(--accent-soft), transparent 72%); }
+.btn:hover::after { opacity: 1; }
+.btn:disabled::after { opacity: 0; }
+@media (hover: hover) { .btn:hover { transform: translateY(-2px); } .card.tap { transition: transform .5s var(--spring); } .card.tap:hover { transform: translateY(-6px); } }
+.btn:active { transform: scale(.94); transition-duration: .08s; }
+.btn { transition: transform .5s var(--spring), filter .16s; }
+html[data-engine='static'] .card { position: relative; }
+html[data-engine='static'] .card::before { content: ''; position: absolute; inset: -1px; border-radius: inherit; padding: 1.5px; background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 50%), var(--accent-strong), transparent 70%); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); opacity: 0; transition: opacity .35s; pointer-events: none; }
+html[data-engine='static'] .card:hover::before { opacity: 1; }
+
+.sparks { position: fixed; inset: 0; z-index: var(--z-toast); pointer-events: none; overflow: hidden; }
+.sparks > span { position: absolute; border-radius: 50% 50% 50% 6%; }
+
+/* ── Jelly choices ── */
+.jelly { position: relative; } .dock.jelly { position: fixed; } .dock .pill { border-radius: 27px; }
+.jelly .pill { position: absolute; z-index: 0; min-height: 0; padding: 0; border-radius: 22px; background: var(--accent-500); box-shadow: inset 0 2px 1px rgb(255 255 255 / .42), inset 0 -3px 0 rgb(0 0 0 / .14); transition: left var(--tl, 0s) var(--ease-out), right var(--tr, 0s) var(--ease-out), opacity .2s; pointer-events: none; }
+.jelly > :not(.pill) { position: relative; z-index: 1; }
+.jelly.jelly > [aria-pressed='true'], .jelly.jelly > [aria-current], .jelly.jelly > [aria-selected='true'] { background: transparent; color: var(--on-accent); }
+
+/* ── The sloshing drop ── */
+.slosh { flex: none; filter: drop-shadow(0 14px 22px oklch(.1 calc(.05 * var(--c)) var(--h) / .3)); touch-action: manipulation; }
+.slosh svg { width: 100%; height: 100%; font-family: var(--font-sans); }
+
+/* ── The front page's story ── */
+.story { display: grid; gap: 14vh; view-timeline: --story block; }
+.story-card { position: sticky; top: calc(88px + var(--at) * 16px); width: 100%; max-width: 860px; margin-inline: auto; min-height: min(600px, 76vh); padding: 40px 24px; border-radius: 34px; gap: 12px; transform-origin: 50% 0; }
+[data-glass][data-glass-mode='css'].story-card { background: oklch(from var(--read) l c h / 1); backdrop-filter: none; }
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    html:not([data-motion='calm']) .story-card { animation: pile linear both; animation-timeline: --story; animation-range: contain calc(var(--at) * 30%) exit 0%; --to: calc(1 - (3 - var(--at)) * .045); }
+    @keyframes pile { to { scale: var(--to); } }
+  }
+}
+.stage { width: 100%; max-width: 620px; min-height: 250px; margin-top: 14px; display: grid; place-items: center; }
+.ink { color: inherit; font-weight: 800; background: linear-gradient(var(--accent-soft), var(--accent-soft)) no-repeat 0 60% / 0% 88%; border-radius: 6px; padding: 2px 6px; transition: background-size .8s var(--ease-out); transition-delay: calc(var(--i) * .45s + .4s); }
+[data-on] .ink { background-size: 100% 88%; }
+.cells { --w: clamp(36px, 10.5vw, 62px); position: relative; display: flex; gap: 6px; }
+.cells > span { width: var(--w); height: var(--w); display: grid; place-items: center; border-radius: 14px; background: var(--accent-softer); border: 1px solid var(--border-default); font: 700 1.2rem var(--font-mono); }
+.cells > i { position: absolute; left: -5px; top: -5px; width: calc(var(--w) * 3 + 22px); height: calc(var(--w) + 10px); border-radius: 18px; border: 3px solid var(--accent-500); background: oklch(from var(--accent-500) l c h / .2); box-shadow: 0 0 34px -6px var(--accent-500); }
+[data-on] .cells > i { animation: slide 6s var(--ease-in-out, ease-in-out) infinite; }
+@keyframes slide { 0%, 12% { translate: 0; } 22%, 34% { translate: calc(var(--w) + 6px); } 44%, 56% { translate: calc((var(--w) + 6px) * 2); } 66%, 78% { translate: calc((var(--w) + 6px) * 3); } 88%, 100% { translate: calc((var(--w) + 6px) * 4); } }
+.code { width: 100%; margin: 0; padding: 20px 22px; border-radius: 20px; background: var(--code); border: 1px solid var(--border-subtle); text-align: left; font-size: clamp(.74rem, .6rem + .6vw, .92rem); line-height: 1.65; overflow-x: auto; }
+.swap { animation: swap .45s var(--ease-out); }
+@keyframes swap { from { opacity: 0; transform: translateY(12px); filter: blur(5px); } }
+.curve { width: 100%; max-width: 560px; height: auto; font-family: var(--font-sans); }
+.curve path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.curve .lost { stroke: var(--fg-tertiary); stroke-width: 3; stroke-dasharray: 2 9; opacity: .6; }
+.curve .kept { stroke: var(--accent-500); stroke-width: 6; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.curve .dot { fill: var(--m1); stroke: var(--accent-500); stroke-width: 4; scale: 0; transform-box: fill-box; transform-origin: center; }
+[data-on] .kept { stroke-dashoffset: 0; transition: stroke-dashoffset 3s linear .3s; }
+[data-on] .dot { scale: 1; transition: scale .6s var(--spring); transition-delay: calc(var(--i) * .8s + 1s); }
+.weeks { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 1fr); gap: clamp(2px, .6vw, 5px); }
+.weeks i { width: clamp(11px, 2.9vw, 21px); aspect-ratio: 1; border-radius: 5px; background: oklch(from var(--accent-500) l c h / .12); }
+[data-on] .weeks i { background: oklch(from var(--accent-500) l c h / var(--a)); transition: background .5s; transition-delay: calc(var(--i) * 14ms + .2s); }
+.push { display: flex; align-items: center; gap: 14px; padding: 12px 20px; border-radius: 20px; background: var(--accent-softer); border: 1px solid var(--border-default); text-align: left; opacity: 0; transform: translateY(20px) scale(.9); }
+[data-on] .push { opacity: 1; transform: none; transition: opacity .3s 1.7s, transform .7s var(--spring) 1.7s; }
+
+/* Company names drifting past */
+.drift { position: relative; width: 100vw; margin-left: calc(50% - 50vw); overflow: hidden; mask: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); }
+.drift > ul { display: flex; width: max-content; gap: 12px; padding-block: 6px; animation: drift 46s linear infinite; }
+.drift:hover > ul { animation-play-state: paused; }
+.drift li { padding: 11px 24px; border-radius: 24px; font-size: 1.05rem; font-weight: 750; white-space: nowrap; background: var(--read); border: 1px solid var(--border-default); }
+@keyframes drift { to { transform: translateX(-50%); } }
+
+/* ── Tree ── */
+.treebox { display: grid; } .treebox > * { grid-area: 1 / 1; }
+.node { animation: pop .9s var(--spring) both; animation-delay: calc(var(--i) * 70ms + .25s); transform-box: fill-box; transform-origin: center; }
+@keyframes pop { from { scale: 0; } }
+.ripple { animation: ripple 3.2s linear infinite; }
+@keyframes ripple { to { transform: translateX(var(--run)); } }
+
+/* ── A celebration happens inside the liquid ── */
+html[data-moment][data-engine='liquid'] .party { background: transparent; color: var(--fg-primary); }
+html[data-moment][data-engine='liquid'] .party .btn { background: var(--accent-500); color: var(--on-accent); box-shadow: inset 0 2px 1px rgb(255 255 255 / .42), inset 0 -4px 0 rgb(0 0 0 / .15); }
+html[data-moment] :is(.top, .dock, #page) { opacity: 0; transition: opacity .3s, scale .5s var(--ease-out); } html[data-moment] #page { scale: .96; }
+:is(.top, #page) { transition: opacity .3s, scale .5s var(--ease-out); }
+html[data-moment] [data-glass-layer] { opacity: 0; transition: opacity .2s; }
+.party .h1 { font-size: clamp(3rem, 2rem + 6vw, 6.5rem); display: inline-flex; gap: .22em; }
+.medal { --d: 108px; position: relative; width: var(--d); height: var(--d); border-radius: 50%; display: grid; place-items: center; color: var(--on-accent); background: conic-gradient(from var(--turn), var(--m3), var(--m1), var(--accent-500), var(--m3), var(--m1), var(--accent-500), var(--m3)); box-shadow: inset 0 0 0 5px oklch(from var(--m1) l c h / .6), inset 0 0 0 9px var(--accent-500), 0 18px 46px -10px var(--accent-500); animation: turn 5s linear infinite, drop-in .9s var(--spring) .35s both; }
+.medal::before { content: ''; position: absolute; inset: 12px; border-radius: 50%; background: var(--accent-500); }
+.medal > svg { position: relative; }
+@property --turn { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@keyframes turn { to { --turn: 360deg; } }
+@keyframes drop-in { from { transform: translateY(-60px) scale(.2) rotate(-40deg); opacity: 0; } }
+html[data-motion='calm'] .ch, html[data-motion='calm'] .drift > ul { animation: none; }

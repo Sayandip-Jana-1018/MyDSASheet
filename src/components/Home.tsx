@@ -13,6 +13,8 @@ import { addDays, BADGES, dayOf, daysBetween, QUEST_XP, REWARDS } from '@/lib/ru
 import { useProgress } from '@/lib/store';
 import { loadIndex, useIndex } from '@/lib/use-index';
 import { Icon, Says, Tree, type IconName } from './art';
+import { Odometer } from './wow/Odometer';
+import { Slosh } from './wow/Slosh';
 
 const DAY = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 const DAY_NAME = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -85,7 +87,7 @@ export function Home({ totals }: { totals: Record<Ring, RingTotals> }) {
 
       <div className="grid" style={{ '--min': '400px' } as React.CSSProperties}>
         <section className="card mid" data-glass="reg">
-          <h2 className="h3">{state.streak ? `${state.streak} ${state.streak === 1 ? 'day' : 'days'} in a row` : 'Start a streak today'}</h2>
+          <h2 className="h3">{state.streak ? <><Odometer value={state.streak} /> {state.streak === 1 ? 'day' : 'days'} in a row</> : 'Start a streak today'}</h2>
           <ul style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 44px))', gap: 6 }}>
             {DAY.map((d, i) => {
               const on = addDays(monday, i), active = state.active.has(on), frozen = state.frozen.has(on);
@@ -107,7 +109,7 @@ export function Home({ totals }: { totals: Record<Ring, RingTotals> }) {
         <section className="card mid accent" data-glass="accent"><h2 className="h3">{event.short} week</h2><p>Every new problem from {event.name} earns double XP until Sunday.</p><Link href={`/map?part=${event.id}`} className="btn small flip">Go to {event.short}</Link></section>
         <section className="card mid" data-glass="reg"><h2 className="h3">Send solves to GitHub</h2><p className="dim">Your code, time, space and notes, pushed after every solve.</p><Link href="/connect" className="btn small">Set it up</Link></section>
         {reward
-          ? <section className="card mid" data-glass="reg"><h2 className="h3">Level {reward.level} unlocks {reward.name}</h2><p className="dim num">{state.levelTo - state.xp} XP to level {state.level + 1}</p><span className="bar" style={{ maxWidth: 220 }}><span style={{ width: `${state.levelShare * 100}%` }} /></span></section>
+          ? <section className="card mid" data-glass="reg"><Slosh value={state.levelShare} label={`Lv ${state.level}`} sub={`${state.levelTo - state.xp} XP left`} size={128} name={`On the way to level ${state.level + 1}`} /><p className="dim">Level {reward.level} unlocks {reward.name}</p></section>
           : <section className="card mid" data-glass="reg"><h2 className="h3">Level {state.level}</h2><p className="dim">You have unlocked every kind of glass.</p></section>}
       </div>
     </div>

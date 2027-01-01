@@ -1,8 +1,10 @@
 'use client';
 
+import { ViewTransition } from 'react';
 import type { Ring } from '@/lib/ids';
 import { put, useProgress } from '@/lib/store';
 import { Icon } from './art';
+import { Slosh } from './wow/Slosh';
 
 /** How full the chapter is, for the ring the person chose. */
 export function ChapterHead({ chapter, totals }: { chapter: number; totals: Record<number, number> }) {
@@ -12,10 +14,9 @@ export function ChapterHead({ chapter, totals }: { chapter: number; totals: Reco
   const limit = totals[ring] ? ring : 4;
   const done = [...state.solves].filter(([id, s]) => s.c === chapter && (s.r ?? 1) <= limit && !/^(cf|ac)-/.test(id)).length;
   return (
-    <div className="mid" style={{ gap: 10, width: '100%', maxWidth: 340 }}>
-      <span className="bar" role="progressbar" aria-label="Solved in this chapter" aria-valuemin={0} aria-valuemax={all} aria-valuenow={done}><span style={{ width: `${(Math.min(done, all) / all) * 100}%` }} /></span>
-      <p className="dim num">{done} of {all} solved</p>
-    </div>
+    <ViewTransition name={`chapter-${chapter}`} share="morph" default="none">
+      <div><Slosh value={Math.min(done, all) / all} label={`${Math.round((Math.min(done, all) / all) * 100)}%`} sub={`${done} of ${all}`} name="Solved in this chapter" /></div>
+    </ViewTransition>
   );
 }
 

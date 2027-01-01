@@ -2,12 +2,13 @@
 
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, ViewTransition } from 'react';
 import { chapterNo, PARTS, partById, type PartId } from '@/lib/chapters';
 import { chapterFills, partFills, type RingTotals } from '@/lib/fill';
 import { RINGS, type Ring } from '@/lib/ids';
 import { put, useProgress } from '@/lib/store';
 import { Icon } from './art';
+import { Jelly } from './wow/Jelly';
 import css from './map.module.css';
 
 type Point = [number, number];
@@ -22,9 +23,9 @@ export function RingPicker() {
   const { state, ready } = useProgress();
   const ring = state.goal.ring ?? 1;
   return (
-    <div className="seg" data-glass="thin" role="group" aria-label="How far you want to go">
+    <Jelly role="group" aria-label="How far you want to go">
       {RINGS.map((r) => <button key={r.id} type="button" title={r.line} aria-pressed={ready && ring === r.id} onClick={() => put({ 'o:goal': { ...state.goal, ring: r.id } })}>{r.name}</button>)}
-    </div>
+    </Jelly>
   );
 }
 
@@ -46,7 +47,7 @@ export function MapView({ totals }: { totals: Record<Ring, RingTotals> }) {
   const open = chapters.find((c) => (fills.get(c.id) ?? 0) < 1)?.id;
   const path = (points: Point[], down: boolean) => (
     <svg aria-hidden="true" viewBox={down ? `0 0 100 ${n * 124}` : '0 0 1000 284'} preserveAspectRatio="none" className={css.road}>
-      <path d={curve(points, down)} className={css.edge} /><path d={curve(points, down)} className={css.way} />
+      <path d={curve(points, down)} className={css.edge} /><path d={curve(points, down)} className={css.way} /><path d={curve(points, down)} className={css.flow} />
       {reached > 0 && <><path d={curve(points.slice(0, reached + 1), down)} className={css.halo} /><path d={curve(points.slice(0, reached + 1), down)} className={css.done} /></>}
     </svg>
   );
@@ -62,9 +63,9 @@ export function MapView({ totals }: { totals: Record<Ring, RingTotals> }) {
           {chapters.map((c, i) => {
             const f = Math.round((fills.get(c.id) ?? 0) * 100), star = state.bossesBeaten.has(String(c.id)), count = totals[ring][c.id];
             return (
-              <li key={c.id} style={{ '--wx': `${wide[i][0] / 10}%`, '--wy': `${wide[i][1]}px`, '--tx': `${tall[i][0]}%`, '--ty': `${tall[i][1]}px` } as React.CSSProperties} className={css.stop}>
+              <li key={c.id} style={{ '--wx': `${wide[i][0] / 10}%`, '--wy': `${wide[i][1]}px`, '--tx': `${tall[i][0]}%`, '--ty': `${tall[i][1]}px`, '--i': i } as React.CSSProperties} className={css.stop}>
                 <Link href={`/map/${c.slug}`} className="tap">
-                  <span className={`${css.ball} ${c.id === open ? 'glow' : ''}`} style={{ background: `linear-gradient(to top, var(--accent-500) ${f}%, var(--empty) ${f}%)`, borderColor: c.id === open ? 'var(--fg-primary)' : 'var(--accent-500)' }}><span>{star ? <Icon name="star" size={20} /> : chapterNo(c.id) || <Icon name={count ? 'flag' : 'book'} size={18} />}</span></span>
+                  <ViewTransition name={`chapter-${c.id}`} share="morph" default="none"><span className={`${css.ball} ${c.id === open ? 'glow' : ''}`} style={{ background: `linear-gradient(to top, var(--accent-500) ${f}%, var(--empty) ${f}%)`, borderColor: c.id === open ? 'var(--fg-primary)' : 'var(--accent-500)' }}><span>{star ? <Icon name="star" size={20} /> : chapterNo(c.id) || <Icon name={count ? 'flag' : 'book'} size={18} />}</span></span></ViewTransition>
                   <span className={css.name}>{c.name}</span><span className="sr">{count ? `${f}% of ${count} problems` : 'reading chapter'}{star ? ', boss beaten' : ''}</span>
                 </Link>
               </li>

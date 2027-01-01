@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import type { PartId } from '@/lib/chapters';
 
 /** One line icon set, all on a 24 grid. */
@@ -65,22 +65,47 @@ const AT: Record<PartId, { x: number; y: number; r: number; up?: PartId; tx: num
 };
 const IDS = Object.keys(AT) as PartId[];
 
+const VIEW = '-22 4 604 332';
+/** Three waves side by side, sliding one wave's length for ever, so the liquid never stops moving. */
+const wave = (x: number, r: number) => {
+  const w = r * 1.5, h = r * 0.11;
+  let d = `M${x - r - w} 0`;
+  for (let i = 0; i < 4; i++) d += `q${w / 4} ${-h} ${w / 2} 0t${w / 2} 0`;
+  return `${d}V${r * 2 + 6}H${x - r - w}Z`;
+};
+
 /** Ten joined drops that fill as the parts do. `fill` is 0 to 1 for each part. */
 export function Tree({ fill }: { fill: Partial<Record<PartId, number>> }) {
   const level = (id: PartId) => `${Math.round((fill[id] ?? 0) * 100)}%`;
   return (
-    <svg viewBox="-22 4 604 332" role="img" aria-label={`Your progress as a tree of drops. ${IDS.map((id) => `${AT[id].label} ${level(id)}`).join(', ')}`} className="tree">
-      <defs>
-        <filter id="goo" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur in="SourceGraphic" stdDeviation="7" result="b" /><feColorMatrix in="b" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -7" /></filter>
-        {IDS.map((id) => <linearGradient key={id} id={`fill-${id}`} x1="0" y1="1" x2="0" y2="0"><stop offset={level(id)} stopColor="var(--accent-500)" /><stop offset={level(id)} stopColor="var(--empty)" stopOpacity=".66" /></linearGradient>)}
-      </defs>
-      <g filter="url(#goo)" opacity=".5" stroke="var(--accent-500)" fill="var(--accent-500)">
-        {IDS.map((id) => { const { up, x, y } = AT[id]; return up && <path key={id} d={`M${AT[up].x} ${AT[up].y}L${x} ${y}`} strokeWidth="15" />; })}
-        {IDS.map((id) => <circle key={id} cx={AT[id].x} cy={AT[id].y} r={AT[id].r + 2} stroke="none" />)}
-      </g>
-      <g stroke="rgba(255,255,255,.5)" strokeWidth="1.5">{IDS.map((id) => <circle key={id} cx={AT[id].x} cy={AT[id].y} r={AT[id].r} fill={`url(#fill-${id})`} />)}</g>
-      <g fill="#fff" opacity=".6">{IDS.map((id) => { const { x, y, r } = AT[id]; return <ellipse key={id} cx={x - r * 0.3} cy={y - r * 0.55} rx={r * 0.34} ry={r * 0.16} />; })}</g>
-      <g fill="var(--fg-primary)">{IDS.map((id) => <text key={id} x={AT[id].tx} y={AT[id].ty} textAnchor={AT[id].a}>{AT[id].label}</text>)}</g>
-    </svg>
+    <div className="treebox" role="img" aria-label={`Your progress as a tree of drops. ${IDS.map((id) => `${AT[id].label} ${level(id)}`).join(', ')}`}>
+      {/* The joined shape is costly to draw and never moves, so it has a drawing of its own. */}
+      <svg viewBox={VIEW} className="tree" aria-hidden="true">
+        <defs><filter id="goo" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur in="SourceGraphic" stdDeviation="7" result="b" /><feColorMatrix in="b" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -7" /></filter></defs>
+        <g filter="url(#goo)" opacity=".5" stroke="var(--accent-500)" fill="var(--accent-500)">
+          {IDS.map((id) => { const { up, x, y } = AT[id]; return up && <path key={id} d={`M${AT[up].x} ${AT[up].y}L${x} ${y}`} strokeWidth="15" />; })}
+          {IDS.map((id) => <circle key={id} cx={AT[id].x} cy={AT[id].y} r={AT[id].r + 2} stroke="none" />)}
+        </g>
+      </svg>
+      <svg viewBox={VIEW} className="tree" aria-hidden="true">
+        <defs>{IDS.map((id) => <clipPath key={id} id={`drop-${id}`}><circle cx={AT[id].x} cy={AT[id].y} r={AT[id].r} /></clipPath>)}</defs>
+        {IDS.map((id, i) => {
+          const { x, y, r, tx, ty, a, label } = AT[id], f = fill[id] ?? 0, top = y + r - f * 2 * r;
+          return (
+            <g key={id}>
+              <g className="node" style={{ '--i': i } as CSSProperties}>
+                <circle cx={x} cy={y} r={r} fill="var(--empty)" fillOpacity=".72" />
+                <g clipPath={`url(#drop-${id})`}>
+                  {f > 0 && <g fill="var(--accent-500)" style={{ transform: `translateY(${top}px)` }}>{f < 1 ? <path className="ripple" d={wave(x, r)} style={{ '--run': `${r * 1.5}px`, animationDuration: `${2.6 + (i % 4) * 0.5}s` } as CSSProperties} /> : <rect x={x - r} y="0" width={r * 2} height={r * 2} />}</g>}
+                </g>
+                <circle cx={x} cy={y} r={r} fill="none" stroke="rgba(255,255,255,.5)" strokeWidth="1.5" />
+                <ellipse cx={x - r * 0.3} cy={y - r * 0.55} rx={r * 0.34} ry={r * 0.16} fill="#fff" opacity=".6" />
+              </g>
+              <text x={tx} y={ty} textAnchor={a} fill="var(--fg-primary)">{label}</text>
+            </g>
+          );
+        })}
+      </svg>
+    </div>
   );
 }

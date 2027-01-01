@@ -50,6 +50,8 @@ export interface GlassStats {
 
 export interface GlassEngine {
     setMode(mode: GlassCanvasMode): void;
+    /** Lights the strands up and sends a wave out from a spot on the screen. Nothing happens when motion is calm. */
+    surge(power: number, x: number, y: number): void;
     /** Holds one quality level, or gives the choice back to the governor with null. */
     setLevel(level: number | null): void;
     stats(): GlassStats;
@@ -95,6 +97,7 @@ const WALL_SHARPNESS = 2;
 /** Text lying straight on the wall is looked up in the page at most this many times. */
 const MAX_BARE_TEXT = 60;
 const INTRO_MS = 2400;
+const BURST_MS = 1500;
 const BRIGHT = 1.35;
 /** Away from the landing page people are here to read, so the strands burn lower. */
 const BRIGHT_READING = 0.95;
@@ -200,6 +203,8 @@ class Engine implements GlassEngine {
     private heat = 0;
     private drift: [number, number] = [0, 0];
     private bright = BRIGHT;
+    /** A burst of light through the strands, for something worth celebrating. */
+    private burst: { power: number; t0: number } | null = null;
     private introAt = 0;
     private bareText: Range[] = [];
     private quiet = new Float32Array(MAX_QUIET * 4);
@@ -431,6 +436,14 @@ class Engine implements GlassEngine {
         this.lastPointer = [event.clientX, event.clientY];
         if (this.canAnimate()) this.touch = { x: event.clientX, y: event.clientY, t0: performance.now() };
     };
+
+    /** Something good happened at this spot: the strands light up and a wave runs out from there. */
+    surge(power: number, x: number, y: number) {
+        if (!this.canAnimate()) return;
+        const now = performance.now();
+        this.burst = { power, t0: now };
+        this.touch = { x, y, t0: now };
+    }
 
     private onResize = () => {
         this.needsDraw = true;
@@ -834,12 +847,16 @@ class Engine implements GlassEngine {
         }
         this.drift[0] += (this.lean[0] * 0.2 - this.drift[0]) * 0.05;
         this.drift[1] += (-this.lean[1] * 0.27 - this.drift[1]) * 0.05;
-        const goal = document.documentElement.getAttribute('data-wall') === 'bright' ? BRIGHT : BRIGHT_READING;
+        const root = document.documentElement;
+        const goal = root.hasAttribute('data-moment') || root.getAttribute('data-wall') === 'bright' ? BRIGHT : BRIGHT_READING;
         this.bright = moving ? this.bright + (goal - this.bright) * 0.03 : goal;
         if (!this.introAt) this.introAt = now;
         // On arrival the strands flare up out of the dark, then settle.
         const arrived = moving ? Math.min(1, (now - this.introAt) / INTRO_MS) : 1;
-        const bright = this.bright * (1 - (1 - arrived) ** 3) * (1 + 0.55 * Math.sin(Math.PI * arrived));
+        const age = this.burst ? (now - this.burst.t0) / BURST_MS : 1;
+        if (age >= 1) this.burst = null;
+        const lift = this.burst ? this.burst.power * Math.sin(Math.PI * Math.min(1, age) ** 0.45) * (1 - age) : 0;
+        const bright = this.bright * (1 - (1 - arrived) ** 3) * (1 + 0.55 * Math.sin(Math.PI * arrived) + lift);
 
         const pal = this.pal;
         const prev = this.prevPal;

@@ -5,6 +5,7 @@ import { COLOURS, PALETTE_IDS } from '@/lib/glass/palette';
 import { setLook, useLook } from '@/lib/theme';
 import { Glass } from './glass/Glass';
 import { Icon } from './art';
+import { Jelly } from './wow/Jelly';
 
 /** Ten drops, one choice. */
 export function Swatches({ label = 'Pick your colour' }: { label?: string }) {
@@ -27,15 +28,15 @@ export function LookChoices() {
   const { mode, engine, ready } = useLook();
   return (
     <>
-      <div className="seg" data-glass="thin" data-glass-mode="css" role="group" aria-label="Background">
+      <Jelly role="group" aria-label="Background">
         <button type="button" aria-pressed={ready && engine === 'liquid'} onClick={() => setLook({ engine: 'liquid' })}>Liquid</button>
         <button type="button" aria-pressed={ready && engine === 'static'} onClick={() => setLook({ engine: 'static' })}>Static</button>
-      </div>
-      <div className="seg" data-glass="thin" data-glass-mode="css" role="group" aria-label="Light or dark">
+      </Jelly>
+      <Jelly role="group" aria-label="Light or dark">
         {([['light', 'Light', 'sun'], ['dark', 'Dark', 'moon'], ['system', 'Auto', 'auto']] as const).map(([id, name, icon]) => (
           <button key={id} type="button" aria-pressed={ready && mode === id} onClick={() => setLook({ mode: id })}><Icon name={icon} size={18} />{name}</button>
         ))}
-      </div>
+      </Jelly>
     </>
   );
 }

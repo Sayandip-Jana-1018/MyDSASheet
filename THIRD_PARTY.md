@@ -2,7 +2,7 @@
 
 ## React Bits
 
-Parts of the liquid background (`src/lib/glass/shaders.ts`) are adapted from "Molten Metal" by David Haz, https://reactbits.dev.
+By David Haz, https://reactbits.dev. Parts of the liquid background (`src/lib/glass/shaders.ts`) are adapted from "Molten Metal", and the springs of the liquid gauge (`src/components/wow/Slosh.tsx`) follow "Slosh Gauge". Other pieces in `src/components/wow` were written for this site with ideas from that collection in mind.
 
 MIT + Commons Clause License Condition v1.0. Copyright (c) 2026 David Haz
 
