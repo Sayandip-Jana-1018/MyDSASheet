@@ -125,7 +125,7 @@ option { background: var(--surface-popover); color: var(--fg-primary); }
 .party { position: fixed; inset: 0; z-index: var(--z-modal); display: grid; place-items: center; padding: 24px; background: var(--party); color: #fff; overflow: hidden; animation: fadeIn .25s; }
 .party .mid { position: relative; max-width: 560px; gap: 18px; }
 .party .btn { background: #fff; color: oklch(.25 calc(.1 * var(--c)) var(--h)); box-shadow: none; }
-.bit { position: absolute; border-radius: 50% 50% 50% 6%; rotate: 45deg; animation: burst 1.5s var(--ease-out) both; }
+.bit { position: absolute; border-radius: 50% 50% 50% 6%; animation: burst 1.5s var(--ease-out) both; }
 .toast { position: fixed; left: 50%; bottom: calc(var(--dock-clearance) + 4px); translate: -50% 0; z-index: var(--z-toast); max-width: calc(100vw - 32px); padding: 12px 22px; border-radius: 26px; display: flex; align-items: center; gap: 12px; font-weight: 750; animation: rise .45s var(--ease-spring); }
 [data-glass][data-glass-mode='css'].toast { background: var(--surface-popover); }
 @media (min-width: 900px) { .toast { bottom: 28px; } }
@@ -136,7 +136,7 @@ option { background: var(--surface-popover); color: var(--fg-primary); }
 @keyframes glow { 50% { box-shadow: 0 0 0 12px var(--accent-softer); } }
 @keyframes popin { from { transform: scale(.86); opacity: 0; } }
 @keyframes rise { from { transform: translateY(30px) scale(.9); opacity: 0; } }
-@keyframes burst { from { transform: translate(var(--x), var(--y)) scale(.1); opacity: 0; } 40% { opacity: 1; } to { transform: translate(0, 0) scale(1); opacity: .9; } }
+@keyframes burst { from { transform: translate(var(--x), var(--y)) rotate(135deg) scale(.1); opacity: 0; } 40% { opacity: 1; } to { transform: rotate(135deg); opacity: .9; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
 html[data-engine='static'] .bob, html[data-engine='static'] .glow { animation: none; }
 @media print { .top, .dock, .toast { display: none !important; } }

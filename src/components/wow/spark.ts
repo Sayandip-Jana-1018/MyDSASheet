@@ -24,7 +24,7 @@ export function sparks(count = 14, power = 1.5) {
     const drop = document.createElement('span');
     drop.style.cssText = `left:${x}px;top:${y}px;width:${size}px;height:${size}px;background:var(${['--m1', '--m2', '--m3'][i % 3]})`;
     host.append(drop);
-    const turn = `rotate(${(a * 180) / Math.PI + 135}deg)`;
+    const turn = `rotate(${(a * 180) / Math.PI + 45}deg)`;
     drop.animate([
       { transform: `translate(-50%,-50%) ${turn} scale(.2)`, opacity: 1 },
       { transform: `translate(calc(-50% + ${Math.cos(a) * far}px), calc(-50% + ${Math.sin(a) * far}px)) ${turn} scale(1)`, opacity: 1, offset: 0.55 },
