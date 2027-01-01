@@ -1,0 +1,149 @@
+/* ═══════════════════════════════════════════════════════════════
+   Motion primitives — keyframes + tiny utility classes.
+   Component-level motion lives in framer-motion; these cover CSS-only
+   loaders, reveals and ambient effects.
+   ═══════════════════════════════════════════════════════════════ */
+
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes slideUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes slideDown {
+    from { opacity: 0; transform: translateY(-12px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes scaleIn {
+    from { opacity: 0; transform: scale(0.96); }
+    to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes pageIn {
+    from { opacity: 0; transform: scale(0.985) translateY(8px); }
+    to { opacity: 1; transform: none; }
+}
+
+@keyframes shimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+@keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+}
+
+@keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+}
+
+@keyframes ping {
+    0% { transform: scale(1); opacity: 0.7; }
+    80%, 100% { transform: scale(2.2); opacity: 0; }
+}
+
+@keyframes gradientShift {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+}
+
+/* Slow drift for hero light-blobs */
+@keyframes auroraDrift {
+    0% { transform: translate3d(0, 0, 0) scale(1); }
+    33% { transform: translate3d(6%, -4%, 0) scale(1.08); }
+    66% { transform: translate3d(-5%, 5%, 0) scale(0.96); }
+    100% { transform: translate3d(0, 0, 0) scale(1); }
+}
+
+/* Specular glint that sweeps across premium surfaces */
+@keyframes sheen {
+    0% { transform: translateX(-120%) skewX(-18deg); }
+    60%, 100% { transform: translateX(220%) skewX(-18deg); }
+}
+
+@keyframes indeterminate {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(260%); }
+}
+
+/* ── Utility classes ── */
+.fade-in { animation: fadeIn var(--duration-normal) var(--ease-out) both; }
+.slide-up { animation: slideUp var(--duration-slow) var(--ease-out) both; }
+.slide-down { animation: slideDown var(--duration-slow) var(--ease-out) both; }
+.scale-in { animation: scaleIn var(--duration-normal) var(--ease-out) both; }
+.spin,
+.animate-spin { animation: spin 0.9s linear infinite; }
+.pulse { animation: pulse 2s var(--ease-in-out) infinite; }
+.float { animation: float 3.2s var(--ease-in-out) infinite; }
+
+.shimmer {
+    background: linear-gradient(90deg, var(--skeleton-base) 25%, var(--skeleton-shine) 50%, var(--skeleton-base) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.6s ease-in-out infinite;
+}
+
+.stagger-1 { animation-delay: 40ms; }
+.stagger-2 { animation-delay: 80ms; }
+.stagger-3 { animation-delay: 120ms; }
+.stagger-4 { animation-delay: 160ms; }
+.stagger-5 { animation-delay: 200ms; }
+.stagger-6 { animation-delay: 240ms; }
+
+.gradient-text,
+.text-gradient {
+    background: linear-gradient(135deg, var(--accent-strong), var(--accent-500));
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+/* Static's motion answers what you do, so these decorations rest there; spinners and shimmers
+   (work in progress) keep going. */
+html[data-engine='static'] :is(.pulse, .float, .gradient-text-animated) {
+    animation: none;
+}
+
+.gradient-text-animated {
+    background: linear-gradient(120deg, var(--accent-strong), var(--accent-400), var(--accent-strong));
+    background-size: 200% 200%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: gradientShift 6s ease infinite;
+}
+
+.card-interactive {
+    transition: transform var(--duration-normal) var(--ease-out), box-shadow var(--duration-normal) var(--ease-out);
+}
+
+.card-interactive:active { transform: scale(0.985); }
+
+@media (hover: hover) and (pointer: fine) {
+    .card-interactive:hover {
+        transform: translateY(-2px);
+        box-shadow: var(--shadow-card-hover);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}

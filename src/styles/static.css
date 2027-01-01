@@ -1,0 +1,211 @@
+/* ═══════════════════════════════════════
+   Static (docs/mobile/DESIGN-ENGINES.md): no glass at all. Solid cards over
+   the liquid frozen still, in exactly Liquid's colours: the palette's hue
+   (--h, --c from themes/accents.css) tints the page and the words, and its
+   accent is Liquid's own. The numbers are the phone's
+   (src/lib/static/look.ts NEUTRAL_RECIPE); tests/unit/staticLook.test.ts
+   keeps the two in step.
+   Applied via <html data-engine="static">, set before first paint
+   (app/layout.tsx). The glass engine never starts (GlassRoot.tsx).
+   ═══════════════════════════════════════ */
+
+/* ── Light: a porcelain page with a whisper of your colour, near-white cards ── */
+html[data-engine='static'][data-theme='light'] {
+    --bg-primary: oklch(0.965 calc(0.018 * var(--c)) var(--h));
+    --surface-card: oklch(0.995 calc(0.005 * var(--c)) var(--h));
+    --static-raised: oklch(0.998 calc(0.004 * var(--c)) var(--h));
+    --static-inset: oklch(0.94 calc(0.02 * var(--c)) var(--h));
+    --fg-primary: oklch(0.21 calc(0.03 * var(--c)) var(--h));
+    --fg-secondary: oklch(0.37 calc(0.03 * var(--c)) var(--h));
+    --fg-tertiary: oklch(0.45 calc(0.025 * var(--c)) var(--h));
+    --fg-muted: oklch(0.5 calc(0.02 * var(--c)) var(--h));
+
+    --bg-secondary: var(--surface-card);
+    --bg-tertiary: var(--static-inset);
+    --bg-elevated: var(--static-raised);
+    --bg-sunken: var(--static-inset);
+    --bg-muted: var(--static-inset);
+    --bg-overlay: oklch(0.21 calc(0.03 * var(--c)) var(--h) / 0.32);
+    --scrim: oklch(0.21 calc(0.03 * var(--c)) var(--h) / 0.28);
+    --voice-overlay: oklch(0.965 calc(0.018 * var(--c)) var(--h) / 0.96);
+    --surface-card-hover: var(--static-raised);
+    --surface-panel: var(--static-raised);
+    --surface-popover: var(--static-raised);
+    --surface-input: var(--surface-card);
+    --surface-input-hover: var(--static-raised);
+    --surface-sunken: var(--static-inset);
+    --surface-secondary: var(--static-inset);
+    --surface-elevated: var(--static-raised);
+    --header-surface: oklch(0.965 calc(0.018 * var(--c)) var(--h) / 0.86);
+    --dock-surface: var(--static-raised);
+    --drawer-surface: var(--static-raised);
+
+    --border-default: oklch(0.21 calc(0.03 * var(--c)) var(--h) / 0.1);
+    --border-subtle: oklch(0.21 calc(0.03 * var(--c)) var(--h) / 0.07);
+    --border-strong: oklch(0.21 calc(0.03 * var(--c)) var(--h) / 0.18);
+
+    --color-success: #0B6B3B;
+    --color-error: #C8102E;
+
+    --scrollbar-thumb: oklch(0.21 calc(0.03 * var(--c)) var(--h) / 0.18);
+    --scrollbar-thumb-hover: oklch(0.21 calc(0.03 * var(--c)) var(--h) / 0.3);
+    --skeleton-base: var(--static-inset);
+    --skeleton-shine: var(--surface-card);
+
+    /* A crisp contact shadow under a wide soft one, tinted with the page. */
+    --shadow-xs: 0 1px 2px oklch(0.21 calc(0.03 * var(--c)) var(--h) / 0.06);
+    --shadow-sm: 0 1px 2px oklch(0.21 calc(0.03 * var(--c)) var(--h) / 0.05), 0 2px 8px oklch(0.21 calc(0.03 * var(--c)) var(--h) / 0.05);
+    --shadow-md: 0 1px 2px oklch(0.21 calc(0.03 * var(--c)) var(--h) / 0.06), 0 10px 26px oklch(0.21 calc(0.03 * var(--c)) var(--h) / 0.07);
+    --shadow-lg: 0 2px 4px oklch(0.21 calc(0.03 * var(--c)) var(--h) / 0.05), 0 18px 44px oklch(0.21 calc(0.03 * var(--c)) var(--h) / 0.13);
+    --shadow-xl: 0 4px 8px oklch(0.21 calc(0.03 * var(--c)) var(--h) / 0.06), 0 24px 60px oklch(0.21 calc(0.03 * var(--c)) var(--h) / 0.16);
+    --shadow-card: 0 1px 2px oklch(0.21 calc(0.03 * var(--c)) var(--h) / 0.06), 0 10px 26px oklch(0.21 calc(0.03 * var(--c)) var(--h) / 0.07);
+    --shadow-card-hover: 0 2px 4px oklch(0.21 calc(0.03 * var(--c)) var(--h) / 0.06), 0 14px 32px oklch(0.21 calc(0.03 * var(--c)) var(--h) / 0.11);
+    --shadow-dock: 0 2px 4px oklch(0.21 calc(0.03 * var(--c)) var(--h) / 0.05), 0 18px 44px oklch(0.21 calc(0.03 * var(--c)) var(--h) / 0.13);
+    --static-shadow-raised: var(--shadow-dock);
+
+    /* The liquid frozen: how strong its three pools of colour are. */
+    --static-pool-a: 0.34;
+    --static-pool-b: 0.26;
+    --static-pool-c: 0.24;
+}
+
+/* ── Dark: a deep page of your colour, cards a step lighter, depth from light along the top ── */
+html[data-engine='static'][data-theme='dark'] {
+    --bg-primary: oklch(0.16 calc(0.024 * var(--c)) var(--h));
+    --surface-card: oklch(0.215 calc(0.026 * var(--c)) var(--h));
+    --static-raised: oklch(0.25 calc(0.028 * var(--c)) var(--h));
+    --static-inset: oklch(0.285 calc(0.03 * var(--c)) var(--h));
+    --fg-primary: oklch(0.97 calc(0.008 * var(--c)) var(--h));
+    --fg-secondary: oklch(0.86 calc(0.016 * var(--c)) var(--h));
+    --fg-tertiary: oklch(0.78 calc(0.016 * var(--c)) var(--h));
+    --fg-muted: oklch(0.71 calc(0.016 * var(--c)) var(--h));
+
+    --bg-secondary: var(--surface-card);
+    --bg-tertiary: var(--static-raised);
+    --bg-elevated: var(--static-raised);
+    --bg-sunken: oklch(0.13 calc(0.02 * var(--c)) var(--h));
+    --bg-muted: var(--surface-card);
+    --bg-overlay: rgba(0, 0, 0, 0.55);
+    --scrim: rgba(0, 0, 0, 0.5);
+    --voice-overlay: oklch(0.16 calc(0.024 * var(--c)) var(--h) / 0.96);
+    --surface-card-hover: oklch(0.235 calc(0.027 * var(--c)) var(--h));
+    --surface-panel: var(--static-raised);
+    --surface-popover: var(--static-raised);
+    --surface-input: var(--static-raised);
+    --surface-input-hover: var(--static-inset);
+    --surface-sunken: oklch(0.13 calc(0.02 * var(--c)) var(--h));
+    --surface-secondary: var(--static-raised);
+    --surface-elevated: var(--static-raised);
+    --header-surface: oklch(0.16 calc(0.024 * var(--c)) var(--h) / 0.86);
+    --dock-surface: var(--static-raised);
+    --drawer-surface: var(--static-raised);
+
+    --border-default: rgba(255, 255, 255, 0.1);
+    --border-subtle: rgba(255, 255, 255, 0.07);
+    --border-strong: rgba(255, 255, 255, 0.16);
+
+    --color-success: #3DD68C;
+    --color-error: #FF6B7D;
+
+    --scrollbar-thumb: rgba(255, 255, 255, 0.16);
+    --scrollbar-thumb-hover: rgba(255, 255, 255, 0.28);
+    --skeleton-base: var(--static-raised);
+    --skeleton-shine: var(--static-inset);
+
+    --shadow-xs: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    --shadow-sm: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    --shadow-md: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 10px 28px rgba(0, 0, 0, 0.35);
+    --shadow-lg: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 18px 40px rgba(0, 0, 0, 0.5);
+    --shadow-xl: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 24px 60px rgba(0, 0, 0, 0.6);
+    --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    --shadow-card-hover: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 10px 28px rgba(0, 0, 0, 0.35);
+    --shadow-dock: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 18px 40px rgba(0, 0, 0, 0.5);
+    --static-shadow-raised: var(--shadow-dock);
+
+    --static-pool-a: 0.42;
+    --static-pool-b: 0.32;
+    --static-pool-c: 0.3;
+}
+
+/* ── Both: no glass, no moving liquid, Liquid's own accent ── */
+html[data-engine='static'] {
+    --accent-soft: rgba(var(--accent-500-rgb), 0.18);
+    --accent-softer: rgba(var(--accent-500-rgb), 0.11);
+    --shadow-glow: 0 10px 24px -8px rgba(var(--accent-500-rgb), 0.5);
+    --shadow-glow-sm: 0 6px 16px -6px rgba(var(--accent-500-rgb), 0.45);
+    --shadow-glow-lg: 0 18px 40px -10px rgba(var(--accent-500-rgb), 0.55);
+    --hero-gradient: linear-gradient(150deg, var(--accent-400) -35%, var(--accent-500) 18%, var(--accent-600) 100%);
+
+    --glass-bg: var(--surface-card);
+    --glass-bg-strong: var(--surface-card);
+    --glass-pearl: var(--surface-card);
+    --glass-tinted: var(--surface-card);
+    --glass-rim: var(--border-subtle);
+    --glass-border: var(--border-subtle);
+    --border-glass: var(--border-subtle);
+    --glass-sheen: transparent;
+    --glass-tint: transparent;
+    --glass-shadow: var(--shadow-card);
+    --glass-inset: 0 0 0 transparent;
+    --surface-inset: 0 0 0 transparent;
+    --ink-on-wall-shadow: none;
+
+    /* The page: the liquid frozen still, its colours in three soft pools, drawn once. */
+    background-color: var(--bg-primary);
+    background-image:
+        radial-gradient(78% 40% at 12% 6%, oklch(var(--fill-l) calc(0.2 * var(--c)) var(--h) / var(--static-pool-a)), transparent 70%),
+        radial-gradient(70% 36% at 100% 42%, oklch(0.74 calc(0.15 * var(--c)) var(--h) / var(--static-pool-b)), transparent 70%),
+        radial-gradient(82% 38% at 4% 96%, oklch(0.66 calc(0.17 * var(--c)) var(--h) / var(--static-pool-c)), transparent 70%);
+    background-attachment: fixed;
+}
+
+html[data-engine='static'] [data-glass-wall],
+html[data-engine='static'] [data-glass-layer] {
+    display: none;
+}
+
+/* Every pane of glass is a solid card; one inside another is a quiet inset, as on the phone. */
+html[data-engine='static'] [data-glass] {
+    background: var(--surface-card);
+    border: 1px solid var(--border-subtle);
+    box-shadow: var(--shadow-card);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+
+html[data-engine='static'] [data-glass='thin'] {
+    box-shadow: var(--shadow-sm);
+}
+
+html[data-engine='static'][data-theme='dark'] [data-glass='thin'],
+html[data-engine='static'] [data-glass='thick'] {
+    background: var(--static-raised);
+}
+
+html[data-engine='static'] [data-glass='thick'] {
+    box-shadow: var(--static-shadow-raised);
+}
+
+html[data-engine='static'] [data-glass='clear'] {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+}
+
+html[data-engine='static'] [data-glass] [data-glass]:not([data-glass='accent'], [data-glass='clear']) {
+    background: var(--static-inset);
+    border-color: transparent;
+    box-shadow: none;
+}
+
+html[data-engine='static'] [data-glass='accent'] {
+    background: var(--accent-500);
+    border-color: transparent;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), var(--shadow-glow);
+}
+
+
+html[data-engine='static'] [data-drop] {
+    background: var(--accent-soft);
+    border-color: transparent;
+}

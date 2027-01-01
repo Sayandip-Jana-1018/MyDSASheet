@@ -1,0 +1,145 @@
+/* ═══════════════════════════════════════════════════════════════
+   SJ DSA design tokens, shared with SplitIT
+   Theme-independent scales: spacing, radius, type, motion, layers.
+   Colors live in themes/light.css, themes/dark.css and themes/accents.css.
+   ═══════════════════════════════════════════════════════════════ */
+
+:root {
+  /* ── Spacing (4px grid) ── */
+  --space-0: 0;
+  --space-1: 0.25rem;  /* 4  */
+  --space-2: 0.5rem;   /* 8  */
+  --space-3: 0.75rem;  /* 12 */
+  --space-4: 1rem;     /* 16 */
+  --space-5: 1.25rem;  /* 20 */
+  --space-6: 1.5rem;   /* 24 */
+  --space-7: 1.75rem;  /* 28 */
+  --space-8: 2rem;     /* 32 */
+  --space-10: 2.5rem;  /* 40 */
+  --space-12: 3rem;    /* 48 */
+  --space-16: 4rem;    /* 64 */
+  --space-20: 5rem;    /* 80 */
+  --space-24: 6rem;    /* 96 */
+
+  /* ── Layout rhythm ── */
+  --gutter: clamp(16px, 4.8vw, 24px);
+  --space-page: var(--gutter);
+  --section-gap: 28px;
+  --stack-gap: 10px;
+
+  /* ── Radius ── */
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-2xl: 24px;
+  --radius-3xl: 28px;
+  --radius-full: 9999px;
+  --surface-radius: var(--radius-2xl);
+
+  /* ── Typography ── */
+  --font-sans: var(--font-jakarta), var(--font-jakarta-ext), system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: var(--font-sans);
+  --font-editorial: var(--font-sans);
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, 'SF Mono', Menlo, monospace;
+
+  --text-2xs: 0.6875rem;  /* 11 */
+  --text-xs: 0.75rem;     /* 12 */
+  --text-sm: 0.875rem;    /* 14 */
+  --text-md: 0.9375rem;   /* 15 */
+  --text-base: 1rem;      /* 16 */
+  --text-lg: 1.125rem;    /* 18 */
+  --text-xl: 1.25rem;     /* 20 */
+  --text-2xl: 1.5rem;     /* 24 */
+  --text-3xl: 1.875rem;   /* 30 */
+  --text-4xl: 2.25rem;    /* 36 */
+  --text-5xl: 2.75rem;    /* 44 */
+  --text-6xl: 3.5rem;     /* 56 */
+
+  --leading-tight: 1.15;
+  --leading-snug: 1.3;
+  --leading-normal: 1.5;
+  --leading-relaxed: 1.6;
+
+  --tracking-tighter: -0.035em;
+  --tracking-tight: -0.02em;
+  --tracking-wide: 0.08em;
+  --tracking-wider: 0.14em;
+
+  --weight-normal: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+  --weight-extrabold: 800;
+
+  /* ── Motion ── */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --spring: linear(0, 0.009, 0.035 2.1%, 0.141, 0.281 6.7%, 0.723 12.9%, 0.938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, 0.991, 0.977 51%, 0.974 53.8%, 0.975 57.1%, 0.997 69.8%, 1.003 76.9%, 1.004 83.8%, 1);
+  --soft: cubic-bezier(0.22, 0.8, 0.24, 1);
+  --ease-emphasized: cubic-bezier(0.2, 0, 0, 1);
+  --duration-instant: 90ms;
+  --duration-fast: 160ms;
+  --duration-normal: 240ms;
+  --duration-slow: 380ms;
+  --duration-slower: 560ms;
+
+  /* ── Layers ── */
+  --z-base: 1;
+  --z-dropdown: 100;
+  --z-sticky: 200;
+  --z-fixed: 300;
+  --z-drawer-backdrop: 400;
+  --z-drawer: 410;
+  --z-popover: 600;
+  --z-modal-backdrop: 9990;
+  --z-modal: 9991;
+  --z-toast: 10050;
+  --z-tooltip: 10100;
+
+  /* ── Layout ── */
+  --container-sm: 640px;
+  --container-md: 768px;
+  --container-lg: 1024px;
+  --container-xl: 1280px;
+  --content-max: 560px;
+  --header-height: 60px;
+  --dock-height: 66px;
+  --dock-clearance: calc(var(--dock-height) + 40px + env(safe-area-inset-bottom, 0px));
+  --touch-target: 44px;
+
+  /* ── Desktop (≥1024px): a top bar over one wide content column ── */
+  --desktop-max: 1280px;
+  --desktop-gutter: clamp(24px, 2.8vw, 40px);
+  --topbar-height: 68px;
+  --desktop-sticky-top: calc(var(--topbar-height) + 20px);
+
+  /* ── Hero surface (deep accent "card") — readable in every theme ── */
+  /* The bright end stays in the corner: by the card's first words it is the fill itself, which its ink is set against. */
+  --hero-gradient: linear-gradient(150deg, var(--accent-400) -55%, var(--accent-500) 16%, var(--accent-600) 100%);
+  --surface-hero: var(--hero-gradient);
+  --hero-text: var(--on-accent);
+  /* 92%, not less: quieter words on the card's lighter end fall under 4.5:1 in the palettes with white ink. */
+  --hero-muted: color-mix(in oklab, var(--on-accent) 92%, transparent);
+  /* Behind a chip on the card: away from the ink, so the words on it read better than on the card, not worse. */
+  --hero-wash: oklch(from var(--on-accent) calc(1 - l) 0 h / 0.14);
+  --hero-subtle: color-mix(in oklab, var(--on-accent) 14%, transparent);
+  --hero-border: color-mix(in oklab, var(--on-accent) 20%, transparent);
+  --hero-accent: var(--on-accent);
+  --shadow-hero: 0 22px 44px -22px rgba(var(--accent-500-rgb), 0.7), 0 10px 20px -12px rgba(0, 0, 0, 0.2);
+
+  --accent-gradient: linear-gradient(135deg, var(--accent-500) 0%, var(--accent-600) 100%);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Liquid glass — geometry shared by every floating surface.
+   Colours live in the theme files so glass reads correctly in both.
+   ═══════════════════════════════════════════════════════════════ */
+:root {
+  --glass-blur: 20px;
+  --glass-blur-strong: 30px;
+  --glass-saturate: 1.7;
+  --glass-radius: 26px;
+}

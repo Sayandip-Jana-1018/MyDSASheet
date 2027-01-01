@@ -1,0 +1,278 @@
+/*
+ * Liquid Glass: what the page draws itself. The engine (src/lib/glass/engine.ts)
+ * paints the liquid and most glass on a canvas beneath the page. Everything here
+ * works without it, so losing the GPU costs some beauty and nothing else.
+ */
+
+/* The wall: what the engine's first frame fades in over. */
+html {
+    background-color: var(--bg-primary);
+    background-image:
+        radial-gradient(70% 42% at 18% 12%, var(--wall-1), transparent 72%),
+        radial-gradient(62% 40% at 88% 34%, var(--wall-2), transparent 70%),
+        radial-gradient(80% 46% at 34% 96%, var(--wall-3), transparent 72%);
+    background-attachment: fixed;
+}
+
+body {
+    background: transparent;
+}
+
+/*
+ * The liquid: fixed to the screen, and as tall as the screen with the phone's address
+ * bar hidden, so nothing about a scroll can move it or stretch it.
+ */
+[data-glass-wall] {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 100vh;
+    height: 100lvh;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+[data-glass-wall] canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+/* The glass: scrolls with the page, so its layer is as tall as the page and clips it. */
+[data-glass-layer] {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+[data-glass-layer='page'] {
+    position: absolute;
+}
+
+[data-glass-layer] canvas {
+    display: block;
+    position: absolute;
+    top: 0;
+    left: 0;
+}
+
+[data-glass-wall] canvas,
+[data-glass-layer] canvas {
+    opacity: 0;
+    transition: opacity 240ms ease;
+}
+
+[data-glass-wall] canvas[data-painted],
+[data-glass-layer] canvas[data-painted] {
+    opacity: 1;
+}
+
+/*
+ * CSS glass. For a card it is the engine's stand-in: a deeper tint with no blur, since a page
+ * of cards all re-blurring a moving wall is the very cost the engine exists to avoid, and
+ * without a GPU it brings a page to a crawl. Only what floats over the page blurs.
+ */
+[data-glass] {
+    background: var(--glass-bg-strong);
+    border: 1px solid var(--glass-rim);
+    box-shadow: var(--glass-shadow), var(--glass-inset);
+}
+
+[data-glass='clear'] {
+    background: var(--glass-bg);
+}
+
+/* A field on glass shows its box's outline while it is typed in: its border and shadow belong to the glass. */
+[data-glass]:has(> input:focus, > textarea:focus),
+input[data-glass]:focus,
+textarea[data-glass]:focus {
+    outline: 2px solid var(--accent-500);
+    outline-offset: 1px;
+}
+
+[data-glass-mode='css'] {
+    background: var(--glass-bg);
+    -webkit-backdrop-filter: blur(24px) saturate(190%);
+    backdrop-filter: blur(24px) saturate(190%);
+}
+
+[data-glass-mode='css'][data-glass='clear'] {
+    background: rgba(255, 255, 255, 0.08);
+    -webkit-backdrop-filter: blur(3px) saturate(180%);
+    backdrop-filter: blur(3px) saturate(180%);
+}
+
+[data-glass-mode='css'][data-glass='thin'] {
+    -webkit-backdrop-filter: blur(12px) saturate(190%);
+    backdrop-filter: blur(12px) saturate(190%);
+}
+
+[data-glass-mode='css'][data-glass='thick'] {
+    background: var(--glass-bg-strong);
+    -webkit-backdrop-filter: blur(38px) saturate(190%);
+    backdrop-filter: blur(38px) saturate(190%);
+}
+
+html[data-glass-all-blur] [data-glass]:not([data-glass='accent']) {
+    background: var(--glass-bg);
+    -webkit-backdrop-filter: blur(24px) saturate(190%);
+    backdrop-filter: blur(24px) saturate(190%);
+}
+
+/* Without the shader, the person's choice of glass still shows, in the surface's fill. */
+[data-glass-style='crystal'] [data-glass]:not([data-glass='accent']) {
+    background: oklch(0.2 calc(0.05 * var(--c)) var(--h) / 0.5);
+}
+
+[data-theme='light'][data-glass-style='crystal'] [data-glass]:not([data-glass='accent']) {
+    background: rgba(255, 255, 255, 0.5);
+}
+
+[data-glass-style='tinted'] [data-glass]:not([data-glass='accent']) {
+    background: var(--glass-tinted);
+}
+
+[data-glass-style='pearl'] [data-glass]:not([data-glass='accent']) {
+    background: var(--glass-pearl);
+}
+
+/* Glass inside floating glass takes a tint only: its parent has already blurred what is behind it. */
+[data-glass-mode='css'] [data-glass] {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: var(--glass-inset);
+}
+
+/* In a floating sheet the engine can't draw the picker's samples, so CSS shows each material's idea. */
+[data-glass][data-glass-sample='liquid'] {
+    background:
+        radial-gradient(circle at 28% 22%, rgba(255, 255, 255, 0.4), transparent 44%),
+        radial-gradient(circle at 76% 84%, rgba(var(--accent-500-rgb), 0.6), transparent 62%),
+        rgba(255, 255, 255, 0.08);
+}
+
+[data-glass][data-glass-sample='frosted'] {
+    background: linear-gradient(165deg, rgba(255, 255, 255, 0.36), rgba(255, 255, 255, 0.12));
+}
+
+[data-glass][data-glass-sample='crystal'] {
+    background: radial-gradient(circle at 26% 20%, rgba(255, 255, 255, 0.5), transparent 26%), rgba(255, 255, 255, 0.03);
+}
+
+[data-glass][data-glass-sample='tinted'] {
+    background: oklch(0.5 calc(0.18 * var(--c)) var(--h) / 0.85);
+}
+
+[data-glass][data-glass-sample='pearl'] {
+    background: linear-gradient(165deg, var(--glass-pearl), oklch(0.4 calc(0.05 * var(--c)) var(--h) / 0.85));
+}
+
+[data-theme='light'] [data-glass][data-glass-sample='tinted'] {
+    background: oklch(0.82 calc(0.11 * var(--c)) var(--h) / 0.9);
+}
+
+[data-theme='light'] [data-glass][data-glass-sample='pearl'] {
+    background: linear-gradient(165deg, #ffffff, rgba(255, 255, 255, 0.8));
+}
+
+/* A hero drop inside a floating sheet is CSS too, since the canvas is beneath the sheet. */
+[data-glass-mode='css'] [data-drop] {
+    background:
+        radial-gradient(circle at 30% 24%, rgba(255, 255, 255, 0.42), transparent 42%),
+        radial-gradient(circle at 72% 80%, rgba(var(--accent-500-rgb), 0.55), transparent 62%),
+        rgba(255, 255, 255, 0.06);
+    border: 1px solid var(--glass-rim);
+    box-shadow: inset 0 2px 6px rgba(255, 255, 255, 0.25), 0 10px 26px rgba(0, 0, 0, 0.22);
+}
+
+/* Accent is the one surface every kind of glass keeps, and it is what the words on it are set against. */
+html [data-glass='accent'] {
+    background: oklch(var(--fill-l) calc(0.2 * var(--c)) var(--h) / 0.96);
+    color: var(--on-accent);
+    --fg-primary: var(--on-accent);
+    --fg-secondary: color-mix(in oklab, var(--on-accent) 94%, transparent);
+    --fg-tertiary: color-mix(in oklab, var(--on-accent) 92%, transparent);
+    --fg-muted: color-mix(in oklab, var(--on-accent) 90%, transparent);
+    --accent-strong: var(--on-accent);
+}
+
+/* The engine has drawn its first frame: the shader takes over from CSS, without a gap. */
+html[data-gl='on'] [data-glass]:not([data-glass-mode='css'], [data-glass-mode='css'] *) {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+
+/* Calm: a still picture, and glass that costs nothing. Nothing re-blurs. */
+html[data-motion='calm'] [data-glass],
+html[data-glass-calm] [data-glass] {
+    background: oklch(0.2 calc(0.05 * var(--c)) var(--h) / 0.84);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+
+html[data-motion='calm'][data-theme='light'] [data-glass],
+html[data-glass-calm][data-theme='light'] [data-glass] {
+    background: rgba(255, 255, 255, 0.76);
+}
+
+html[data-motion='calm'] [data-glass='accent'],
+html[data-glass-calm] [data-glass='accent'],
+html[data-motion='calm'][data-theme='light'] [data-glass='accent'],
+html[data-glass-calm][data-theme='light'] [data-glass='accent'] {
+    background: var(--accent-500);
+}
+
+html[data-motion='calm'] *,
+html[data-motion='calm'] *::before,
+html[data-motion='calm'] *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+}
+
+/* A liquid moment: the page steps back so the drops have the screen. */
+html[data-moment] :is(#page, header, nav) {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 240ms ease;
+}
+
+/* Markers for the shader's hero moments: a soft stand-in until it takes over. */
+[data-drop] {
+    border-radius: 50%;
+    pointer-events: none;
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-rim);
+}
+
+html[data-gl='on'] [data-drop]:not([data-glass-mode='css'] *) {
+    background: none;
+    border-color: transparent;
+    box-shadow: none;
+}
+
+/* Paper is plain. */
+@media print {
+    html {
+        background: #ffffff;
+    }
+
+    [data-glass-wall],
+    [data-glass-layer] {
+        display: none;
+    }
+
+    [data-glass] {
+        background: none;
+        box-shadow: none;
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
+}
