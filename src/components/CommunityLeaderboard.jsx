@@ -131,7 +131,7 @@ function FriendProfile({ friendId, onBack, localProfile, solvedAtByProblem: frie
 
         const { data, error: fetchErr } = await supabase
           .from('community_profiles')
-          .select('*')
+          .select('id, username, total_solved, chapter_progress, difficulty_breakdown, solved_problems, solved_at, tracker_progress, weekly_solved, monthly_solved, current_streak, best_streak, last_active, avatar_url')
           .eq('id', friendId)
           .single()
 
