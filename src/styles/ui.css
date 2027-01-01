@@ -56,7 +56,7 @@ code, pre, kbd { font-family: var(--font-mono); font-variant-ligatures: none; }
 .btn.small { --size: 44px; padding: 0 18px; font-size: .94rem; }
 .btn.quiet { background: var(--surface-input); color: var(--fg-primary); border-color: var(--border-strong); box-shadow: none; font-weight: 650; }
 .btn.bare { background: transparent; color: var(--fg-primary); box-shadow: none; font-weight: 650; }
-.btn.flip { background: var(--empty); color: var(--fg-primary); box-shadow: none; }
+.btn.flip { background: var(--on-accent); color: var(--accent-500); box-shadow: none; }
 .tap { transition: transform .16s var(--ease-out); }
 .chip { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 30px; padding: 3px 12px; border-radius: 15px; background: var(--accent-soft); color: var(--fg-primary); font-size: .84rem; font-weight: 650; }
 .seg { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 4px; padding: 4px; border-radius: 28px; }
